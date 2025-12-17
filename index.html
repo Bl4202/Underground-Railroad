@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Midnight Journey</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0e15;
+            --text-color: #e0e0e0;
+            --accent: #d4a358;
+            --danger: #d44f4f;
+            --ui-bg: rgba(20, 20, 30, 0.95);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Press Start 2P', monospace;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 800px;
+            max-height: 600px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            background: #1a1a24;
+            overflow: hidden;
+            cursor: crosshair;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--ui-bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            transition: opacity 0.3s;
+        }
+
+        .hidden { display: none !important; }
+
+        h1 {
+            color: var(--accent);
+            text-shadow: 2px 2px 0px #000;
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .menu-box {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 80%;
+            max-width: 400px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 10px;
+            color: #aaa;
+        }
+
+        input {
+            background: #2a2a35;
+            border: 2px solid #444;
+            color: white;
+            padding: 15px;
+            font-family: inherit;
+            font-size: 12px;
+            text-align: center;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--accent); }
+
+        button {
+            background: var(--accent);
+            color: #000;
+            border: 4px solid #8f6b32;
+            padding: 15px;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        button:active { transform: scale(0.98); }
+        button:disabled { background: #555; border-color: #333; cursor: not-allowed; opacity: 0.6; }
+
+        .role-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .role-card {
+            background: #2a2a35;
+            border: 2px solid #444;
+            padding: 10px;
+            font-size: 10px;
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .role-card.selected { border-color: var(--accent); background: #3a3a45; }
+        .role-card.disabled { opacity: 0.5; pointer-events: none; }
+        .role-desc { font-size: 8px; color: #aaa; line-height: 1.2; }
+
+        #player-list {
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 400px;
+            background: #000;
+            padding: 10px;
+            font-size: 10px;
+            min-height: 50px;
+            border: 1px solid #444;
+            overflow-y: auto;
+            max-height: 100px;
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: rgba(255,255,255,0.9);
+            font-size: 10px;
+            pointer-events: none;
+            z-index: 10;
+            text-shadow: 1px 1px 0 #000;
+            background: rgba(0,0,0,0.5);
+            padding: 5px;
+        }
+
+        #chat-container {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            width: 300px;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            z-index: 15;
+            pointer-events: auto;
+        }
+
+        #chat-log {
+            flex-grow: 1;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.6);
+            padding: 5px;
+            font-size: 8px;
+            color: white;
+            margin-bottom: 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            border: 1px solid #333;
+        }
+
+        #chat-input {
+            background: rgba(0,0,0,0.8);
+            border: 1px solid #444;
+            color: white;
+            padding: 5px;
+            font-family: inherit;
+            font-size: 10px;
+        }
+        
+        .chat-msg { margin-bottom: 2px; }
+        .chat-msg.conductor { color: #d4a358; }
+        .chat-msg.system { color: #aaa; font-style: italic; }
+
+        #minimap-hint {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: var(--accent);
+            font-size: 10px;
+            display: none;
+        }
+
+        #transition-overlay {
+            position: absolute;
+            top:0; left:0; width:100%; height:100%;
+            background: #000;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 30;
+            transition: opacity 0.5s;
+        }
+        
+        /* Floating Text */
+        .floater {
+            position: absolute;
+            color: #fff;
+            font-size: 10px;
+            pointer-events: none;
+            animation: floatUp 1s forwards;
+            text-shadow: 1px 1px 0 #000;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-20px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+    <div id="transition-overlay"></div>
+    
+    <div id="hud">Waiting...</div>
+    <div id="minimap-hint">M: Map</div>
+
+    <div id="chat-container" class="hidden">
+        <div id="chat-log"></div>
+        <input type="text" id="chat-input" placeholder="Say something...">
+    </div>
+
+    <div id="menu-overlay" class="overlay">
+        <h1>THE MIDNIGHT JOURNEY</h1>
+        <div class="menu-box">
+            <div class="input-group">
+                <input type="text" id="inp-player-name" placeholder="Your Codename" maxlength="10">
+            </div>
+            
+            <hr style="border: 0; border-top: 1px solid #444; width: 100%; margin: 5px 0;">
+
+            <button id="btn-host" disabled>Create New Station</button>
+            <div style="text-align: center; font-size: 10px; margin: 5px 0;">- OR -</div>
+            <div class="input-group">
+                <input type="text" id="inp-room-id" placeholder="Enter Station ID" maxlength="6">
+            </div>
+            <button id="btn-join" disabled>Join Station</button>
+        </div>
+        <div id="status-msg" style="margin-top:20px; font-size:10px; color:#888;">Connecting to server...</div>
+    </div>
+
+    <div id="lobby-overlay" class="overlay hidden">
+        <h1>PREPARE</h1>
+        <div id="room-code-display" style="background:#333; padding:5px; margin-bottom:10px; font-size:12px; cursor:pointer;" title="Click to Copy">CODE: ???</div>
+        
+        <div style="text-align:left; width:100%; max-width:400px; font-size:10px; margin-bottom:5px;">Select Role:</div>
+        <div class="role-selector">
+            <div class="role-card" id="role-passenger" onclick="selectRole('passenger')">
+                <div>PASSENGER</div>
+                <div class="role-desc">Survival. Safe in buildings. Find tools.</div>
+            </div>
+            <div class="role-card" id="role-scout" onclick="selectRole('scout')">
+                <div>SCOUT</div>
+                <div class="role-desc">Has Map. Lantern. Don't get caught. (Max 2)</div>
+            </div>
+            <div class="role-card" id="role-conductor" onclick="selectRole('conductor')">
+                <div>CONDUCTOR</div>
+                <div class="role-desc">God View. Chat Orders. No body. (Max 1)</div>
+            </div>
+        </div>
+
+        <div style="text-align:left; width:100%; max-width:400px; font-size:10px; margin-bottom:5px;">Crew:</div>
+        <div id="player-list"></div>
+
+        <button id="btn-start-game" disabled>Start Journey (Host Only)</button>
+    </div>
+
+    <div id="game-over-overlay" class="overlay hidden">
+        <h1 id="go-title">GAME OVER</h1>
+        <p id="go-msg" style="font-size: 10px; text-align: center; max-width: 300px; line-height: 1.6; margin-bottom: 30px;"></p>
+        <button id="btn-restart">Return to Main Menu</button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, onSnapshot, updateDoc, deleteDoc, getDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- Configuration ---
+    // NOTE: You must replace __firebase_config with your actual Firebase config object
+    let firebaseConfig = {};
+    try {
+        firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+    } catch(e) { console.warn("No firebase config found."); }
+    
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'midnight-journey';
+    
+    // Initialize
+    let app, auth, db;
+    if (Object.keys(firebaseConfig).length > 0) {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+    }
+
+    // --- Constants ---
+    const TILE_SIZE = 24;
+    const MAP_WIDTH = 64; 
+    const MAP_HEIGHT = 64;
+    const VIEW_WIDTH = 320; 
+    const VIEW_HEIGHT = 240;
+    
+    // Roles
+    const ROLE_PASSENGER = 'passenger';
+    const ROLE_SCOUT = 'scout';
+    const ROLE_CONDUCTOR = 'conductor';
+
+    // Tiles
+    const T_GROUND = 0;
+    const T_TREE = 1;
+    const T_FLOOR = 3;
+    const T_ROAD = 4;
+    const T_ITEM = 5; 
+    const T_WALL = 6;
+    const T_DOOR = 7;
+    const T_GOAL = 8; // STATION PLATFORM
+    // Interior Tiles
+    const T_INT_FLOOR = 20;
+    const T_INT_WALL = 21;
+    const T_INT_DOOR = 22; // Exit
+
+    // --- State ---
+    let currentUser = null;
+    let roomId = null;
+    let isHost = false;
+    let gameActive = false;
+    let unsubscribeGame = null;
+    let myName = "Traveler";
+    
+    // Game Data
+    let worldMap = null; // Grid, roads, houses list
+    let houseInteriors = {}; // { houseId: { grid, w, h, exitX, exitY } }
+    let players = {};
+    let enemies = []; // Only in world
+    let chatLog = [];
+    let seed = 12345;
+    let totalHouseCount = 5;
+
+    // Local Player
+    let myRole = ROLE_PASSENGER;
+    let myPos = { x: 0, y: 0 };
+    let myDim = 'world'; // 'world' or 'house_ID'
+    let myStats = { lantern: false, lanternOn: false, hobbled: false, strikes: 0, removed: false };
+    let camera = { x: 0, y: 0 };
+    let transitionCooldown = 0;
+    
+    // Inputs
+    const keys = { 
+        w:false, a:false, s:false, d:false, " ":false, m:false,
+        arrowup:false, arrowdown:false, arrowleft:false, arrowright:false
+    };
+
+    // Canvas
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = VIEW_WIDTH;
+    canvas.height = VIEW_HEIGHT;
+
+    // Offscreen Canvas for Lighting (Performance Fix)
+    const lightCanvas = document.createElement('canvas');
+    lightCanvas.width = VIEW_WIDTH;
+    lightCanvas.height = VIEW_HEIGHT;
+    const lCtx = lightCanvas.getContext('2d');
+
+
+    // --- PRNG ---
+    function mulberry32(a) {
+        return function() {
+            var t = a += 0x6D2B79F5;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        }
+    }
+
+    // --- Map Generation ---
+    function drawWindingPath(rng, map, x1, y1, x2, y2) {
+        let path = [];
+        let cx = x1;
+        let cy = y1;
+        let steps = 0;
+        const maxSteps = 2000;
+        
+        while ((Math.abs(cx - x2) > 1 || Math.abs(cy - y2) > 1) && steps < maxSteps) {
+            steps++;
+            if (cy >= 0 && cy < MAP_HEIGHT && cx >= 0 && cx < MAP_WIDTH) {
+                map[cy][cx] = T_ROAD;
+                path.push({x:cx, y:cy});
+            }
+            
+            // Bias towards target
+            let dx = x2 - cx;
+            let dy = y2 - cy;
+            
+            // Normalize bias
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            if(dist === 0) break;
+            dx /= dist; dy /= dist;
+
+            // Add randomness
+            const noiseX = (rng() - 0.5) * 1.5;
+            const noiseY = (rng() - 0.5) * 1.5;
+            
+            // Move
+            if (Math.abs(dx + noiseX) > Math.abs(dy + noiseY)) {
+                cx += Math.sign(dx + noiseX);
+            } else {
+                cy += Math.sign(dy + noiseY);
+            }
+
+            // Clamp
+            cx = Math.max(2, Math.min(MAP_WIDTH-3, cx));
+            cy = Math.max(2, Math.min(MAP_HEIGHT-3, cy));
+        }
+        return path;
+    }
+
+    function generateInterior(houseId, seedVal) {
+        const rng = mulberry32(seedVal + 999);
+        const w = 30;
+        const h = 20;
+        const grid = [];
+        for(let y=0; y<h; y++) {
+            const row = [];
+            for(let x=0; x<w; x++) row.push(T_INT_WALL);
+            grid.push(row);
+        }
+
+        const rooms = [];
+        const roomCount = 4 + Math.floor(rng()*3);
+        
+        for(let i=0; i<roomCount; i++) {
+            const rw = 4 + Math.floor(rng()*4);
+            const rh = 4 + Math.floor(rng()*4);
+            const rx = 1 + Math.floor(rng()*(w - rw - 2));
+            const ry = 1 + Math.floor(rng()*(h - rh - 2));
+            
+            for(let yy=ry; yy<ry+rh; yy++) {
+                for(let xx=rx; xx<rx+rw; xx++) {
+                    grid[yy][xx] = T_INT_FLOOR;
+                }
+            }
+            rooms.push({cx: Math.floor(rx+rw/2), cy: Math.floor(ry+rh/2)});
+        }
+
+        for(let i=0; i<rooms.length-1; i++) {
+            const r1 = rooms[i];
+            const r2 = rooms[i+1];
+            const minX = Math.min(r1.cx, r2.cx);
+            const maxX = Math.max(r1.cx, r2.cx);
+            for(let x=minX; x<=maxX; x++) grid[r1.cy][x] = T_INT_FLOOR;
+            const minY = Math.min(r1.cy, r2.cy);
+            const maxY = Math.max(r1.cy, r2.cy);
+            for(let y=minY; y<=maxY; y++) grid[y][r2.cx] = T_INT_FLOOR;
+        }
+
+        const exitX = rooms[0].cx;
+        const exitY = rooms[0].cy + 1;
+        grid[exitY][exitX] = T_INT_DOOR; 
+
+        return { grid, w, h, spawn: {x: rooms[rooms.length-1].cx, y: rooms[rooms.length-1].cy}, exitX, exitY };
+    }
+
+    function generateWorld(mapSeed, hCount) {
+        const rng = mulberry32(mapSeed);
+        const map = [];
+        const houses = []; 
+        let tempEnemies = []; 
+
+        // 1. Base Map
+        for (let y = 0; y < MAP_HEIGHT; y++) {
+            const row = [];
+            for (let x = 0; x < MAP_WIDTH; x++) {
+                const n = rng();
+                row.push(n > 0.35 ? T_TREE : T_GROUND);
+            }
+            map.push(row);
+        }
+
+        // 2. Station Generation (North Center)
+        const sX = Math.floor(MAP_WIDTH/2);
+        const sY = 5;
+        // Platform
+        for(let r=-2; r<=2; r++) for(let c=-4; c<=4; c++) {
+            map[sY+r][sX+c] = T_GOAL;
+        }
+        // Tracks (Parallel Roads for visuals)
+        for(let c=-10; c<=10; c++) {
+            if(sX+c >=0 && sX+c < MAP_WIDTH) {
+                map[sY-3][sX+c] = T_ROAD;
+                map[sY-4][sX+c] = T_ROAD;
+            }
+        }
+        
+        // 3. House Locations (Place BEFORE roads to ensure connectivity)
+        const buildingCount = hCount; // Use dynamic count
+        let attempts = 0;
+        while (houses.length < buildingCount && attempts < 1000) {
+            attempts++;
+            const bx = Math.floor(rng() * (MAP_WIDTH - 8)) + 4;
+            const by = Math.floor(rng() * (MAP_HEIGHT - 15)) + 10; // Below station
+            
+            // Check spacing
+            let tooClose = false;
+            for(let h of houses) {
+                const dist = Math.sqrt((bx-h.tx)**2 + (by-h.ty)**2);
+                if (dist < 12) tooClose = true;
+            }
+            if (tooClose) continue;
+
+            // Clearing
+            for(let cy = by-2; cy < by+6; cy++) {
+                for(let cx = bx-2; cx < bx+6; cx++) {
+                    if(cy >= 0 && cy < MAP_HEIGHT && cx >= 0 && cx < MAP_WIDTH) {
+                        if(map[cy][cx] === T_TREE) map[cy][cx] = T_GROUND;
+                    }
+                }
+            }
+
+            // Draw House
+            for(let r=0; r<4; r++) {
+                for(let c=0; c<4; c++) {
+                    const tx = bx+c; const ty = by+r;
+                    if (ty >= 0 && ty < MAP_HEIGHT && tx >= 0 && tx < MAP_WIDTH) {
+                        if (r===0 || r===3 || c===0 || c===3) map[ty][tx] = T_WALL;
+                        else map[ty][tx] = T_FLOOR;
+                    }
+                }
+            }
+            // Door (South)
+            map[by+3][bx+2] = T_DOOR; 
+            map[by+2][bx+2] = T_FLOOR; 
+            
+            houses.push({ id: `house_${houses.length}`, x: (bx+2)*TILE_SIZE, y: (by+3)*TILE_SIZE, tx: bx+2, ty: by+3 });
+        }
+
+        // 4. Procedural Roads (Connect Houses)
+        const roadPaths = [];
+        const nodes = [{x: sX, y: sY+3, connected: true}]; // Start with station
+        
+        // Add all houses as nodes
+        houses.forEach(h => nodes.push({x: h.tx, y: h.ty+1, connected: false})); // Road connects to door
+
+        // Connect every unconnected node to the closest connected node
+        // (Prim's Algorithm-ish / Minimum Spanning Tree)
+        while(nodes.some(n => !n.connected)) {
+            let bestDist = 9999;
+            let bestFrom = null;
+            let bestTo = null;
+
+            const connectedNodes = nodes.filter(n => n.connected);
+            const unconnectedNodes = nodes.filter(n => !n.connected);
+
+            for (let u of unconnectedNodes) {
+                for (let c of connectedNodes) {
+                    const d = Math.sqrt((u.x - c.x)**2 + (u.y - c.y)**2);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestFrom = c;
+                        bestTo = u;
+                    }
+                }
+            }
+
+            if (bestTo && bestFrom) {
+                roadPaths.push(drawWindingPath(rng, map, bestFrom.x, bestFrom.y, bestTo.x, bestTo.y));
+                bestTo.connected = true;
+            } else {
+                break; // Should not happen
+            }
+        }
+
+        // Add 1-2 extra random paths for loops/variety
+        for(let i=0; i<2; i++) {
+             const h1 = houses[Math.floor(rng()*houses.length)];
+             const h2 = houses[Math.floor(rng()*houses.length)];
+             if(h1 !== h2) roadPaths.push(drawWindingPath(rng, map, h1.tx, h1.ty+1, h2.tx, h2.ty+1));
+        }
+
+        // 5. Enemies on Roads
+        roadPaths.forEach(path => {
+            if (path.length < 10) return;
+            const guardCount = Math.ceil(path.length / 40); // Fewer guards per road segment
+            for(let i=0; i<guardCount; i++) {
+                const startIndex = Math.floor(i * (path.length/guardCount));
+                const pos = path[startIndex];
+                if (!pos) continue; 
+                tempEnemies.push({
+                    x: pos.x * TILE_SIZE,
+                    y: pos.y * TILE_SIZE,
+                    type: 'path',
+                    state: 'patrol',
+                    pathIndex: startIndex,
+                    pathDir: 1,
+                    pathId: roadPaths.indexOf(path),
+                    attention: 0,
+                    lanternRadius: 140
+                });
+            }
+        });
+
+        // 6. Roaming Enemies
+        for (let i=0; i<5; i++) {
+             const rx = Math.floor(rng() * MAP_WIDTH) * TILE_SIZE;
+             const ry = Math.floor(rng() * MAP_HEIGHT) * TILE_SIZE;
+             tempEnemies.push({ x: rx, y: ry, startX: rx, startY: ry, type: 'roam', state: 'patrol', targetX: rx, targetY: ry, wait:0, speed: 20, attention: 0, lanternRadius: 140 });
+        }
+
+        // 7. Items
+        for(let i=0; i<25; i++) {
+            const ix = Math.floor(rng() * MAP_WIDTH);
+            const iy = Math.floor(rng() * MAP_HEIGHT);
+            if(map[iy][ix] === T_GROUND || map[iy][ix] === T_TREE) {
+                map[iy][ix] = T_ITEM;
+            }
+        }
+
+        return { grid: map, houses: houses, roads: roadPaths, generatedEnemies: tempEnemies };
+    }
+
+    // --- Firebase & Setup ---
+    const initAuth = async () => {
+        if (!auth) {
+            document.getElementById('status-msg').innerText = "Missing Config.";
+            return;
+        }
+        try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+            document.getElementById('status-msg').innerText = "Connected. Create or Join.";
+            document.getElementById('btn-host').disabled = false;
+            document.getElementById('btn-join').disabled = false;
+        } catch(e) {
+            console.error("Auth Failed:", e);
+            document.getElementById('status-msg').innerText = "Connection failed. Please refresh.";
+        }
+    };
+
+    initAuth();
+
+    onAuthStateChanged(auth, (user) => {
+        if (user) currentUser = user;
+    });
+
+    // --- UI Interactions ---
+    const menuOverlay = document.getElementById('menu-overlay');
+    const lobbyOverlay = document.getElementById('lobby-overlay');
+    const hud = document.getElementById('hud');
+    const chatContainer = document.getElementById('chat-container');
+
+    document.getElementById('btn-host').addEventListener('click', createGame);
+    document.getElementById('btn-join').addEventListener('click', joinGame);
+    document.getElementById('btn-start-game').addEventListener('click', startGameHost);
+    document.getElementById('room-code-display').addEventListener('click', copyRoomId);
+    document.getElementById('btn-restart').addEventListener('click', () => location.reload());
+
+    window.selectRole = async (role) => {
+        if (!roomId || !currentUser) return;
+        myRole = role;
+        document.querySelectorAll('.role-card').forEach(el => el.classList.remove('selected'));
+        document.getElementById(`role-${role}`).classList.add('selected');
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'games', roomId);
+        await updateDoc(roomRef, {
+            [`players.${currentUser.uid}.role`]: role
+        });
+    };
+
+    document.getElementById('chat-input').addEventListener('keydown', async (e) => {
+        e.stopPropagation(); // FIX: Prevent WASD movement while typing
+        if (e.key === 'Enter') {
+            const txt = e.target.value.trim();
+            if (!txt) return;
+            e.target.value = '';
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'games', roomId);
+            await updateDoc(roomRef, {
+                chat: arrayUnion({
+                    user: players[currentUser.uid]?.name || "Unk",
+                    role: myRole,
+                    msg: txt,
+                    time: Date.now()
+                })
+            });
+        }
+    });
+
+    function copyRoomId() {
+        // Use document.execCommand('copy') as per environment instructions
+        const input = document.createElement('input');
+        input.value = roomId;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+        // Using alert here is fine as per original code, but a toast would be better in future
+        // We'll stick to the original code's logic
+        const codeDisplay = document.getElementById('room-code-display');
+        const originalText = codeDisplay.innerText;
+        codeDisplay.innerText = "COPIED!";
+        setTimeout(() => codeDisplay.innerText = originalText, 1000);
+    }
+
+    function showFloatText(msg, x, y) {
+        const d = document.createElement('div');
+        d.className = 'floater';
+        d.innerText = msg;
+        d.style.left = (x - camera.x + 20) + 'px'; // Approx offset
+        d.style.top = (y - camera.y - 20) + 'px';
+        document.getElementById('game-container').appendChild(d);
+        setTimeout(() => d.remove(), 1000);
+    }
+
+    // --- Lobby Logic ---
+    async function createGame() {
+        if (!currentUser) return;
+        
+        const nameInput = document.getElementById('inp-player-name').value.trim();
+        if (!nameInput) { alert("Please enter your Codename."); return; }
+        myName = nameInput.substring(0, 10);
+
+        roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
+        isHost = true;
+        seed = Math.floor(Math.random() * 100000);
+        
+        const gameState = {
+            host: currentUser.uid,
+            status: 'lobby',
+            seed: seed,
+            players: { [currentUser.uid]: { role: ROLE_PASSENGER, name: myName, ready: false } },
+            chat: [],
+            enemies: [] 
+        };
+        
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'games', roomId), gameState);
+        enterLobby();
+        subscribeToGame();
+    }
+
+    async function joinGame() {
+        if (!currentUser) { alert("Not connected to server yet."); return; }
+        
+        const nameInput = document.getElementById('inp-player-name').value.trim();
+        if (!nameInput) { alert("Please enter your Codename."); return; }
+        myName = nameInput.substring(0, 10);
+
+        const inputVal = document.getElementById('inp-room-id').value.trim().toUpperCase();
+        if (inputVal.length < 2) { alert("Please enter a valid Station ID."); return; }
+        roomId = inputVal;
+        isHost = false;
+
+        const statusMsg = document.getElementById('status-msg');
+        statusMsg.innerText = "Attempting to join...";
+
+        try {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'games', roomId);
+            const snap = await getDoc(roomRef);
+            
+            if (!snap.exists()) { 
+                alert("Station ID not found."); 
+                statusMsg.innerText = "Join failed.";
+                return; 
+            }
+
+            await updateDoc(roomRef, { 
+                [`players.${currentUser.uid}`]: { role: ROLE_PASSENGER, name: myName, ready: false } 
+            });
+            
+            enterLobby();
+            subscribeToGame();
+        } catch (err) {
+            console.error(err);
+            statusMsg.innerText = "Error joining.";
+        }
+    }
+
+    function enterLobby() {
+        menuOverlay.classList.add('hidden');
+        lobbyOverlay.classList.remove('hidden');
+        document.getElementById('room-code-display').innerText = `CODE: ${roomId}`;
+        selectRole(ROLE_PASSENGER); 
+    }
+
+    function subscribeToGame() {
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'games', roomId);
+        unsubscribeGame = onSnapshot(roomRef, (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            const remotePlayers = data.players || {};
+            
+            // Interpolation Sync
+            Object.keys(remotePlayers).forEach(key => {
+                const rp = remotePlayers[key];
+                if (!players[key]) {
+                    // Init remote player
+                    players[key] = { ...rp, currentX: rp.x, currentY: rp.y };
+                } else {
+                    // Update props
+                    if (key !== currentUser.uid) {
+                        // Only update pos target for remotes
+                        players[key].x = rp.x; 
+                        players[key].y = rp.y;
+                    }
+                    players[key].role = rp.role;
+                    players[key].dim = rp.dim;
+                    players[key].lantern = rp.lantern;
+                    players[key].lanternOn = rp.lanternOn; 
+                    players[key].removed = rp.removed;
+                    players[key].name = rp.name;
+                }
+            });
+            
+            Object.keys(players).forEach(key => {
+                if (!remotePlayers[key]) delete players[key];
+            });
+
+            updateLobbyUI(players);
+            if (data.chat && data.chat.length > chatLog.length) updateChat(data.chat);
+            if (data.status === 'playing' && !gameActive) {
+                seed = data.seed; 
+                // Read house count from server, default to 5 if missing
+                const hCount = data.houseCount || 5;
+                initGame(hCount);
+            }
+            if (gameActive) {
+                // Client side enemy sync (one way from host)
+                if (!isHost && data.enemies && data.enemies.length > 0) enemies = data.enemies;
+                if (data.status === 'gameover' || data.status === 'won') endGame(data.status === 'won', data.msg);
+            }
+        });
+    }
+
+    function updateLobbyUI(pList) {
+        const listDiv = document.getElementById('player-list');
+        listDiv.innerHTML = '';
+        let cCount = 0, sCount = 0, pCount = 0;
+        Object.values(pList).forEach(p => {
+            if (p.role === ROLE_CONDUCTOR) cCount++;
+            if (p.role === ROLE_SCOUT) sCount++;
+            if (p.role === ROLE_PASSENGER) pCount++;
+            const d = document.createElement('div');
+            d.innerText = `> ${p.name} [${p.role}]`;
+            d.style.color = p.role === ROLE_CONDUCTOR ? '#d4a358' : '#fff';
+            listDiv.appendChild(d);
+        });
+        if (isHost) {
+            const btn = document.getElementById('btn-start-game');
+            // Simplified start rules for testing, can be strict later
+            btn.disabled = false;
+            btn.innerText = "Start Journey";
+        }
+    }
+
+    function updateChat(msgs) {
+        chatLog = msgs;
+        const logDiv = document.getElementById('chat-log');
+        logDiv.innerHTML = '';
+        msgs.slice(-15).forEach(m => {
+            const div = document.createElement('div');
+            div.className = `chat-msg ${m.role}`;
+            div.innerText = `${m.user}: ${m.msg}`;
+            logDiv.appendChild(div);
+        });
+        logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    async function startGameHost() {
+        const pCount = Object.keys(players).length;
+        // Dynamic house count based on players (min 4, max 12)
+        const hCount = Math.max(4, Math.min(12, pCount + 2));
+        
+        const mapRes = generateWorld(seed, hCount);
+        enemies = mapRes.generatedEnemies; // Host owns enemies
+        
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'games', roomId);
+        await updateDoc(roomRef, { 
+            status: 'playing', 
+            enemies: enemies,
+            houseCount: hCount 
+        });
+    }
+
+    // --- Game Engine ---
+
+    function initGame(hCount) {
+        lobbyOverlay.classList.add('hidden');
+        chatContainer.classList.remove('hidden');
+        gameActive = true;
+        totalHouseCount = hCount;
+        
+        const genResult = generateWorld(seed, hCount);
+        worldMap = genResult;
+        
+        // Fix: Clients clear locally generated enemies to avoid ghosts
+        if (!isHost) {
+            enemies = []; 
+        }
+
+        // Generate interiors
+        worldMap.houses.forEach(h => {
+             const hSeed = seed + parseInt(h.id.split('_')[1]) * 1000;
+             houseInteriors[h.id] = generateInterior(h.id, hSeed);
+        });
+
+        if (myRole === ROLE_PASSENGER) {
+            const hIndex = Math.floor(Math.random() * worldMap.houses.length);
+            const h = worldMap.houses[hIndex];
+            const interior = houseInteriors[h.id];
+            
+            myDim = h.id;
+            myPos = { x: interior.spawn.x * TILE_SIZE, y: interior.spawn.y * TILE_SIZE };
+            myStats.lantern = false;
+            hud.innerText = "Safe in Cabin. Find the Exit door.";
+        } else if (myRole === ROLE_SCOUT) {
+            myDim = 'world';
+            myPos = { x: (MAP_WIDTH/2)*TILE_SIZE, y: (MAP_HEIGHT-8)*TILE_SIZE };
+            myStats.lantern = true;
+            myStats.lanternOn = true; // Auto on for scout
+            hud.innerText = "Scout: Guide them to the North Station.";
+            document.getElementById('minimap-hint').style.display = 'block';
+        } else if (myRole === ROLE_CONDUCTOR) {
+            myDim = 'world';
+            myPos = { x: (MAP_WIDTH/2)*TILE_SIZE, y: (MAP_HEIGHT/2)*TILE_SIZE };
+            camera = { x: myPos.x - VIEW_WIDTH/2, y: myPos.y - VIEW_HEIGHT/2 };
+            hud.innerText = "Conductor: Guide them via Chat. WASD/ARROWS to pan.";
+        }
+        
+        // Ensure local player interpolation baseline is set
+        Object.keys(players).forEach(k => {
+            players[k].currentX = players[k].x;
+            players[k].currentY = players[k].y;
+        });
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    let lastTime = 0;
+    let lastNetwork = 0;
+
+    function gameLoop(t) {
+        if (!gameActive) return;
+        const dt = (t - lastTime) / 1000;
+        lastTime = t;
+
+        update(dt);
+        draw(t);
+        
+        if (t - lastNetwork > 100) {
+            syncState();
+            lastNetwork = t;
+        }
+        requestAnimationFrame(gameLoop);
+    }
+
+    function doTransition(newDim, nx, ny) {
+        const overlay = document.getElementById('transition-overlay');
+        overlay.style.opacity = 1;
+        transitionCooldown = Date.now() + 1000; 
+        
+        setTimeout(() => {
+            myDim = newDim;
+            myPos.x = nx;
+            myPos.y = ny;
+            overlay.style.opacity = 0;
+            
+            // Fix: Snap camera instantly so we don't pan across the void
+            camera.x = nx - VIEW_WIDTH/2;
+            camera.y = ny - VIEW_HEIGHT/2;
+
+            if (myDim === 'world') hud.innerText = "Entered the Forest. Watch for Guards.";
+            else hud.innerText = "Entered Safe House.";
+        }, 500);
+    }
+
+    function update(dt) {
+        if (myStats.removed) return;
+
+        let speed = 60;
+        if (myRole === ROLE_PASSENGER && myStats.hobbled) speed = 30;
+        if (myRole === ROLE_CONDUCTOR) speed = 300; 
+
+        if (myDim === 'world' && myRole !== ROLE_CONDUCTOR) {
+            const gx = Math.floor(myPos.x / TILE_SIZE);
+            const gy = Math.floor(myPos.y / TILE_SIZE);
+            if (gy >= 0 && gy < MAP_HEIGHT && gx >=0 && gx < MAP_WIDTH) {
+                if (worldMap.grid[gy][gx] === T_TREE) speed *= 0.4;
+            }
+        }
+
+        let dx = 0, dy = 0;
+        if (keys.w || keys.arrowup) dy -= 1;
+        if (keys.s || keys.arrowdown) dy += 1;
+        if (keys.a || keys.arrowleft) dx -= 1;
+        if (keys.d || keys.arrowright) dx += 1;
+
+        if (dx || dy) {
+            const len = Math.sqrt(dx*dx + dy*dy);
+            // Fix: Prevent divide by zero (NaN) if pressing opposing keys
+            if (len > 0) {
+                dx /= len; dy /= len;
+                const nextX = myPos.x + dx * speed * dt;
+                const nextY = myPos.y + dy * speed * dt;
+
+                if (myRole === ROLE_CONDUCTOR) {
+                    myPos.x = nextX; myPos.y = nextY;
+                } else {
+                    if (!checkCollide(nextX, myPos.y)) myPos.x = nextX;
+                    if (!checkCollide(myPos.x, nextY)) myPos.y = nextY;
+                }
+            }
+        }
+        
+        // Interpolate Remote Players
+        Object.keys(players).forEach(k => {
+            if (k === currentUser.uid) return;
+            const p = players[k];
+            if (p.currentX !== undefined && p.x !== undefined) {
+                p.currentX += (p.x - p.currentX) * 0.1;
+                p.currentY += (p.y - p.currentY) * 0.1;
+            }
+        });
+
+        if (myRole === ROLE_CONDUCTOR) {
+            camera.x = myPos.x - VIEW_WIDTH/2;
+            camera.y = myPos.y - VIEW_HEIGHT/2;
+        } else {
+            const tx = myPos.x - VIEW_WIDTH/2;
+            const ty = myPos.y - VIEW_HEIGHT/2;
+            camera.x += (tx - camera.x) * 0.1;
+            camera.y += (ty - camera.y) * 0.1;
+        }
+
+        let mw, mh;
+        if (myDim === 'world') { mw = MAP_WIDTH; mh = MAP_HEIGHT; }
+        else { mw = houseInteriors[myDim].w; mh = houseInteriors[myDim].h; }
+        
+        camera.x = Math.max(0, Math.min(camera.x, mw*TILE_SIZE - VIEW_WIDTH));
+        camera.y = Math.max(0, Math.min(camera.y, mh*TILE_SIZE - VIEW_HEIGHT));
+
+        // Interactions
+        if (myRole === ROLE_PASSENGER) {
+            const cx = myPos.x + 5;
+            const cy = myPos.y + 5;
+            const gx = Math.floor(cx / TILE_SIZE);
+            const gy = Math.floor(cy / TILE_SIZE);
+
+            if (myDim === 'world') {
+                 if (worldMap.grid[gy] && worldMap.grid[gy][gx] === T_ITEM) {
+                    if (!myStats.lantern) {
+                        myStats.lantern = true; 
+                        myStats.lanternOn = true; 
+                        worldMap.grid[gy][gx] = T_GROUND; 
+                        hud.innerText = "Found a Lantern! Space to toggle.";
+                        showFloatText("+ Lantern", myPos.x, myPos.y);
+                    } else {
+                        if (Math.random() < 0.05) showFloatText("Already Equipped", myPos.x, myPos.y);
+                    }
+                 }
+                 
+                 if (worldMap.grid[gy] && worldMap.grid[gy][gx] === T_DOOR && Date.now() > transitionCooldown) {
+                     const house = worldMap.houses.find(h => Math.abs(h.x - gx*TILE_SIZE) < 40 && Math.abs(h.y - gy*TILE_SIZE) < 40);
+                     if (house) {
+                         const interior = houseInteriors[house.id];
+                         doTransition(house.id, interior.spawn.x*TILE_SIZE, interior.spawn.y*TILE_SIZE);
+                     }
+                 }
+                 
+                 // --- NEW EXTRACTION LOGIC ---
+                 if (worldMap.grid[gy] && worldMap.grid[gy][gx] === T_GOAL) {
+                     checkWinCondition();
+                 }
+
+            } else {
+                 const interior = houseInteriors[myDim];
+                 if (gx === interior.exitX && gy === interior.exitY) {
+                     const house = worldMap.houses.find(h => h.id === myDim);
+                     doTransition('world', house.x, house.y + 50); 
+                 }
+            }
+        }
+
+        if (isHost && myDim === 'world') updateEnemies(dt);
+
+        if (myRole !== ROLE_CONDUCTOR && myDim === 'world') {
+            checkGuards();
+        }
+    }
+    
+    // --- Win Logic ---
+    function checkWinCondition() {
+        // Only run check locally for feedback, but Host triggers official win
+        if (!isHost) return; 
+
+        const survivors = Object.values(players).filter(p => !p.removed && p.role !== ROLE_CONDUCTOR);
+        if (survivors.length === 0) return; // Everyone dead
+
+        // Check if ALL survivors are on T_GOAL
+        const allExtracted = survivors.every(p => {
+             // Use live position for Host (me) or interpolated for clients
+             const px = (p.id === currentUser.uid) ? myPos.x : (p.currentX || p.x);
+             const py = (p.id === currentUser.uid) ? myPos.y : (p.currentY || p.y);
+             const gx = Math.floor(px/TILE_SIZE);
+             const gy = Math.floor(py/TILE_SIZE);
+             return worldMap.grid[gy] && worldMap.grid[gy][gx] === T_GOAL;
+        });
+
+        if (allExtracted) {
+            winGame();
+        }
+    }
+
+    function updateEnemies(dt) {
+        const CHASE_SPEED = 75; // Faster than player
+        const PATROL_SPEED_ROAD = 25;
+        const PATROL_SPEED_ROAM = 20;
+        const ATTENTION_RATE = 60; 
+        const DECAY_RATE = 20;
+        const HEARING_RADIUS = 300; // Approx screen size detection
+        const INSTANT_RADIUS = 30; // Instant detect if this close
+
+        // Pre-calculate movement status for all players to ensure fairness and efficiency
+        const movingPlayers = new Set();
+        Object.keys(players).forEach(key => {
+            const p = players[key];
+            // If this is me (Host), use myPos for accuracy
+            // If remote, use p.currentX (interpolated visual pos) to avoid jumping
+            const currX = (key === currentUser.uid) ? myPos.x : (p.currentX || p.x);
+            const currY = (key === currentUser.uid) ? myPos.y : (p.currentY || p.y);
+
+            if (typeof p.lastAiX === 'undefined') { p.lastAiX = currX; p.lastAiY = currY; }
+            
+            const dx = currX - p.lastAiX;
+            const dy = currY - p.lastAiY;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            
+            // Threshold slightly higher than 0 to account for micro-jitter
+            if (dist > 0.5) movingPlayers.add(key);
+        });
+
+        enemies.forEach(e => {
+            let noisePos = null;
+
+            // Listen for players
+            Object.keys(players).forEach(key => {
+                const p = players[key];
+                if (p.removed || p.role === ROLE_CONDUCTOR || p.dim !== 'world') return;
+                
+                const currX = (key === currentUser.uid) ? myPos.x : (p.currentX || p.x);
+                const currY = (key === currentUser.uid) ? myPos.y : (p.currentY || p.y);
+
+                // --- SCOUT STEALTH LOGIC ---
+                // Scouts are invisible to guards unless they are near a passenger
+                if (p.role === ROLE_SCOUT) {
+                    let nearPassenger = false;
+                    Object.keys(players).forEach(k2 => {
+                        const other = players[k2];
+                        if (other.role === ROLE_PASSENGER && !other.removed && other.dim === 'world') {
+                             const ox = (k2 === currentUser.uid) ? myPos.x : (other.currentX || other.x);
+                             const oy = (k2 === currentUser.uid) ? myPos.y : (other.currentY || other.y);
+                             const dToPass = Math.sqrt((ox - currX)**2 + (oy - currY)**2);
+                             if (dToPass < 60) nearPassenger = true;
+                        }
+                    });
+                    if (!nearPassenger) return; // Guard ignores this scout
+                }
+                // ---------------------------
+
+                // Safe Zone Check
+                const nearestHouse = worldMap.houses.find(h => Math.sqrt((currX - h.x)**2 + (currY - h.y)**2) < 90);
+                if (nearestHouse) return;
+
+                const dist = Math.sqrt((currX - e.x)**2 + (currY - e.y)**2);
+                
+                // Use pre-calculated movement
+                const isMoving = movingPlayers.has(key);
+
+                const gx = Math.floor(currX/TILE_SIZE);
+                const gy = Math.floor(currY/TILE_SIZE);
+                let onBush = false;
+                if(worldMap.grid[gy] && worldMap.grid[gy][gx] === T_TREE) onBush = true;
+                
+                // --- INSTANT DETECTION ---
+                if (dist < INSTANT_RADIUS) {
+                    e.attention = 100;
+                    noisePos = {x: currX, y: currY};
+                }
+                // --- HEARING & MOVEMENT ---
+                else if (dist < HEARING_RADIUS && isMoving) {
+                    let rate = ATTENTION_RATE;
+                    if (onBush) rate *= 3; // Bushes make it fill faster
+                    e.attention += rate * dt;
+                    noisePos = {x: currX, y: currY};
+                }
+            });
+
+            // Update Attention
+            if (!noisePos) {
+                e.attention -= DECAY_RATE * dt;
+            } else {
+                e.lastHeard = noisePos;
+            }
+            e.attention = Math.max(0, Math.min(100, e.attention));
+
+            // State Machine
+            if (e.attention >= 100) {
+                e.state = 'chase';
+                // If we have a noise pos, update target, otherwise keep chasing last known
+                if (noisePos) {
+                    e.targetX = noisePos.x;
+                    e.targetY = noisePos.y;
+                }
+            } else if (e.state === 'chase' && e.attention < 50) {
+                e.state = 'return';
+            }
+
+            // Movement Logic
+            if (e.state === 'chase') {
+                const dx = e.targetX - e.x;
+                const dy = e.targetY - e.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                if (dist > 5) {
+                    e.x += (dx/dist) * CHASE_SPEED * dt;
+                    e.y += (dy/dist) * CHASE_SPEED * dt;
+                } else {
+                    e.attention = 0; // Investigated
+                    e.state = 'return';
+                }
+            } else if (e.state === 'patrol') {
+                if (e.type === 'path') {
+                    const path = worldMap.roads[e.pathId];
+                    if (path) {
+                        const targetNode = path[e.pathIndex];
+                        const tx = targetNode.x * TILE_SIZE;
+                        const ty = targetNode.y * TILE_SIZE;
+                        const dx = tx - e.x;
+                        const dy = ty - e.y;
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+                        if (dist < 2) {
+                            e.pathIndex += e.pathDir;
+                            if (e.pathIndex >= path.length || e.pathIndex < 0) {
+                                e.pathDir *= -1;
+                                e.pathIndex += e.pathDir * 2;
+                            }
+                        } else {
+                            e.x += (dx/dist) * PATROL_SPEED_ROAD * dt;
+                            e.y += (dy/dist) * PATROL_SPEED_ROAD * dt;
+                        }
+                    }
+                } else if (e.type === 'roam') {
+                    const dx = e.targetX - e.x;
+                    const dy = e.targetY - e.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < 5) {
+                        e.targetX = e.startX + (Math.random() - 0.5) * 200;
+                        e.targetY = e.startY + (Math.random() - 0.5) * 200;
+                    } else {
+                        e.x += (dx/dist) * PATROL_SPEED_ROAM * dt;
+                        e.y += (dy/dist) * PATROL_SPEED_ROAM * dt;
+                    }
+                }
+            } else if (e.state === 'return') {
+                e.state = 'patrol'; 
+            }
+        });
+
+        // Update AI last positions after all enemies have checked
+        Object.keys(players).forEach(key => {
+            const p = players[key];
+            const currX = (key === currentUser.uid) ? myPos.x : (p.currentX || p.x);
+            const currY = (key === currentUser.uid) ? myPos.y : (p.currentY || p.y);
+            p.lastAiX = currX; p.lastAiY = currY;
+        });
+    }
+
+    function checkCollide(x, y) {
+        const gx = Math.floor(x / TILE_SIZE);
+        const gy = Math.floor(y / TILE_SIZE);
+        
+        let grid;
+        let w, h;
+
+        if (myDim === 'world') {
+            grid = worldMap.grid;
+            w = MAP_WIDTH; h = MAP_HEIGHT;
+        } else {
+            const int = houseInteriors[myDim];
+            grid = int.grid;
+            w = int.w; h = int.h;
+        }
+
+        if (gx < 0 || gx >= w || gy < 0 || gy >= h) return true;
+        const t = grid[gy][gx];
+        
+        if (myDim === 'world') return t === T_WALL;
+        else return t === T_INT_WALL;
+    }
+
+    let lastHitTime = 0;
+    function checkGuards() {
+        if (Date.now() - lastHitTime < 2000) return; 
+
+        // Safe Zone
+        const nearestHouse = worldMap.houses.find(h => Math.sqrt((myPos.x - h.x)**2 + (myPos.y - h.y)**2) < 90);
+        if (nearestHouse) {
+            hud.innerText = "In Safe Clearing.";
+            return;
+        } else {
+            if (myRole === ROLE_PASSENGER) hud.innerText = "Be quiet. Stay away from guards.";
+        }
+
+        for(let e of enemies) {
+            const dist = Math.sqrt((e.x - myPos.x)**2 + (e.y - myPos.y)**2);
+            // Caught if TOUCHING (small radius)
+            if (dist < 15) { 
+                lastHitTime = Date.now();
+                
+                // Scout Check
+                if (myRole === ROLE_SCOUT) {
+                     let nearPassenger = false;
+                     Object.values(players).forEach(p => {
+                         if (p.role === ROLE_PASSENGER && !p.removed && p.dim === 'world') {
+                             const pd = Math.sqrt((p.x - myPos.x)**2 + (p.y - myPos.y)**2);
+                             if (pd < 60) nearPassenger = true;
+                         }
+                     });
+                     if (nearPassenger) {
+                        myStats.removed = true;
+                        die("Scout captured aiding passenger.");
+                     }
+                } else if (myRole === ROLE_PASSENGER) {
+                    myStats.strikes++;
+                    if (myStats.strikes >= 2) {
+                        myStats.removed = true;
+                        die("Caught by the guard!");
+                    } else {
+                        myStats.hobbled = true;
+                        hud.innerText = "CAUGHT! Leg injured. Run!";
+                        myPos.x -= 30; myPos.y -= 30; // Push back
+                    }
+                }
+            }
+        }
+    }
+
+    async function syncState() {
+        if (!roomId || !currentUser) return;
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'games', roomId);
+        const payload = {
+            [`players.${currentUser.uid}.x`]: myPos.x,
+            [`players.${currentUser.uid}.y`]: myPos.y,
+            [`players.${currentUser.uid}.dim`]: myDim,
+            [`players.${currentUser.uid}.lantern`]: myStats.lantern,
+            [`players.${currentUser.uid}.lanternOn`]: myStats.lanternOn,
+            [`players.${currentUser.uid}.removed`]: myStats.removed
+        };
+        // Fix: Don't send enemies if not host, it overwrites with empty/stale data
+        if (isHost) payload.enemies = enemies;
+        try { await updateDoc(ref, payload); } catch(e){}
+    }
+
+    async function winGame() {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'games', roomId);
+        await updateDoc(ref, { status: 'won', msg: "Everyone extracted safely!" });
+    }
+
+    async function die(reason) {
+        if (myRole === ROLE_PASSENGER || myRole === ROLE_SCOUT) {
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'games', roomId);
+            await updateDoc(ref, { status: 'gameover', msg: reason });
+        } else {
+             hud.innerText = "You have been captured.";
+        }
+    }
+
+    async function endGame(won, msg) {
+        gameActive = false;
+        document.getElementById('game-over-overlay').classList.remove('hidden');
+        document.getElementById('go-title').innerText = won ? "SUCCESS" : "FAILURE";
+        document.getElementById('go-msg').innerText = msg;
+    }
+
+    // --- Graphics & Rendering ---
+
+    function draw(t) {
+        ctx.fillStyle = "#0d0e15";
+        ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        ctx.save();
+        ctx.translate(-Math.floor(camera.x), -Math.floor(camera.y));
+
+        let grid, w, h;
+        if (myDim === 'world') {
+            grid = worldMap.grid; w = MAP_WIDTH; h = MAP_HEIGHT;
+        } else {
+            const int = houseInteriors[myDim];
+            grid = int.grid; w = int.w; h = int.h;
+        }
+
+        const startCol = Math.floor(camera.x / TILE_SIZE);
+        const endCol = startCol + (VIEW_WIDTH / TILE_SIZE) + 1;
+        const startRow = Math.floor(camera.y / TILE_SIZE);
+        const endRow = startRow + (VIEW_HEIGHT / TILE_SIZE) + 1;
+
+        for (let r = startRow; r <= endRow; r++) {
+            for (let c = startCol; c <= endCol; c++) {
+                if (r < 0 || r >= h || c < 0 || c >= w) continue;
+                const t = grid[r][c];
+                const x = c * TILE_SIZE;
+                const y = r * TILE_SIZE;
+
+                if (t === T_GROUND) {
+                    if ((c*r)%7===0) { ctx.fillStyle = "#1e1e28"; ctx.fillRect(x+4,y+4,2,2); }
+                } else if (t === T_TREE) {
+                    drawTree(ctx, x, y);
+                } else if (t === T_ROAD) {
+                    ctx.fillStyle = "#3e2723";
+                    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                    if ((c+r)%3===0) { ctx.fillStyle = "#4e342e"; ctx.fillRect(x+10, y+10, 4, 4); }
+                } else if (t === T_WALL) {
+                    drawWall(ctx, x, y);
+                } else if (t === T_FLOOR) {
+                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+                    ctx.fillStyle = "#4e342e"; ctx.fillRect(x, y+6, TILE_SIZE, 1);
+                } else if (t === T_DOOR) {
+                    ctx.fillStyle = "#3e2723"; ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                    ctx.fillStyle = "#1a1a1a"; ctx.fillRect(x+8, y+4, 8, 16); 
+                } else if (t === T_GOAL) {
+                    // Train Platform look
+                    ctx.fillStyle = "#5d4037"; 
+                    ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+                    ctx.fillStyle = "#8d6e63";
+                    ctx.fillRect(x+2,y+2,20,20);
+                } else if (t === T_ITEM) {
+                    const bob = Math.sin(t/200) * 3;
+                    ctx.fillStyle = "#ffd700"; ctx.fillRect(x+8, y+8+bob, 8, 8);
+                } 
+                else if (t === T_INT_WALL) {
+                    ctx.fillStyle = "#424242"; ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+                    ctx.fillStyle = "#212121"; ctx.fillRect(x+2,y+2,20,20);
+                } else if (t === T_INT_FLOOR) {
+                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+                } else if (t === T_INT_DOOR) {
+                    ctx.fillStyle = "#000"; ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+                    ctx.fillStyle = "#8d6e63"; ctx.fillText("EXIT", x, y+10);
+                }
+            }
+        }
+
+        Object.values(players).forEach(p => {
+            if (p.removed || p.role === ROLE_CONDUCTOR) return;
+            if (p.dim !== myDim) return; 
+            drawPlayerSprite(ctx, p.currentX !== undefined ? p.currentX : p.x, p.currentY !== undefined ? p.currentY : p.y, p.role, p.name);
+        });
+
+        // Fix: Logic simplification. Draw myself if I'm not removed and not conductor (handled above), OR if I am conductor (god view)
+        if (!myStats.removed && myRole !== ROLE_CONDUCTOR) {
+             drawPlayerSprite(ctx, myPos.x, myPos.y, myRole, myName);
+        }
+
+        if (myDim === 'world') {
+            enemies.forEach(e => {
+                drawGuardSprite(ctx, e.x, e.y, e.state, e.attention);
+            });
+        }
+
+        ctx.restore();
+
+        // Fix: Conductor has "God View" so they shouldn't be affected by darkness
+        if (myRole !== ROLE_CONDUCTOR) {
+            drawLighting();
+        }
+
+        if (myRole === ROLE_SCOUT && keys.m) drawMinimap();
+    }
+
+    function drawLighting() {
+        // Fix: Re-use offscreen canvas instead of creating one every frame (Memory Leak Fix)
+        lCtx.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+
+        lCtx.fillStyle = myDim === 'world' ? "rgba(5, 5, 10, 0.94)" : "rgba(10, 10, 15, 0.6)";
+        lCtx.fillRect(0,0,VIEW_WIDTH, VIEW_HEIGHT);
+        lCtx.globalCompositeOperation = 'destination-out';
+
+        const myLight = (myStats.lanternOn) || myDim !== 'world'; 
+        const r = myLight ? 200 + Math.random()*5 : 40; 
+        const sx = myPos.x - camera.x + 8;
+        const sy = myPos.y - camera.y + 8;
+        
+        const g = lCtx.createRadialGradient(sx, sy, 0, sx, sy, r);
+        g.addColorStop(0, "rgba(255,255,255,0.9)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        lCtx.fillStyle = g;
+        lCtx.beginPath();
+        lCtx.arc(sx, sy, r, 0, Math.PI*2);
+        lCtx.fill();
+        
+        // Remote Players Lights
+        Object.keys(players).forEach(k => {
+            if (k === currentUser.uid) return;
+            const p = players[k];
+            if (p.removed || p.role === ROLE_CONDUCTOR || p.dim !== myDim) return;
+            if (p.lanternOn || myDim !== 'world') { 
+                    const drX = p.currentX !== undefined ? p.currentX : p.x;
+                    const drY = p.currentY !== undefined ? p.currentY : p.y;
+                    const psx = drX - camera.x + 8;
+                    const psy = drY - camera.y + 8;
+                    
+                    const g2 = lCtx.createRadialGradient(psx, psy, 0, psx, psy, 200);
+                    g2.addColorStop(0, "rgba(255,255,255,0.9)");
+                    g2.addColorStop(1, "rgba(255,255,255,0)");
+                    lCtx.fillStyle = g2;
+                    lCtx.beginPath();
+                    lCtx.arc(psx, psy, 200, 0, Math.PI*2);
+                    lCtx.fill();
+            }
+        });
+
+        // Guard Lanterns (Orange)
+        if (myDim === 'world') {
+            enemies.forEach(e => {
+                const ex = e.x - camera.x + 8;
+                const ey = e.y - camera.y + 8;
+                const g3 = lCtx.createRadialGradient(ex, ey, 0, ex, ey, 140);
+                g3.addColorStop(0, "rgba(255, 200, 100, 0.9)");
+                g3.addColorStop(1, "rgba(255, 200, 100, 0)");
+                lCtx.fillStyle = g3;
+                lCtx.beginPath();
+                lCtx.arc(ex, ey, 140, 0, Math.PI*2);
+                lCtx.fill();
+            });
+        }
+        
+        lCtx.globalCompositeOperation = 'source-over'; // Reset
+        ctx.drawImage(lightCanvas, 0, 0);
+    }
+
+    function drawTree(ctx, x, y) {
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.beginPath(); ctx.ellipse(x+12, y+20, 10, 5, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#4e342e";
+        ctx.fillRect(x+9, y+14, 6, 10);
+        ctx.fillStyle = "#1b5e20";
+        ctx.beginPath(); ctx.arc(x+12, y+14, 11, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#2e7d32";
+        ctx.beginPath(); ctx.arc(x+12, y+10, 8, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#4caf50";
+        ctx.beginPath(); ctx.arc(x+10, y+8, 4, 0, Math.PI*2); ctx.fill();
+    }
+
+    function drawWall(ctx, x, y) {
+        ctx.fillStyle = "#5d4037"; 
+        ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+        ctx.fillStyle = "#3e2723"; 
+        ctx.fillRect(x,y+4,TILE_SIZE,2);
+        ctx.fillRect(x,y+10,TILE_SIZE,2);
+        ctx.fillRect(x,y+16,TILE_SIZE,2);
+    }
+
+    function drawPlayerSprite(ctx, x, y, role, name) {
+        const bob = Math.abs(Math.sin(Date.now()/150)) * 2;
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(x+2, y+12, 12, 4);
+        ctx.fillStyle = "#1a1a1a";
+        ctx.fillRect(x+4, y+10, 3, 6);
+        ctx.fillRect(x+9, y+10, 3, 6);
+        ctx.fillStyle = role === ROLE_PASSENGER ? "#8d6e63" : "#5c6bc0"; 
+        ctx.fillRect(x+3, y+4+bob, 10, 8);
+        ctx.fillStyle = "#ffccbc";
+        ctx.fillRect(x+4, y+bob, 8, 6);
+        ctx.fillStyle = "#3e2723";
+        ctx.fillRect(x+3, y-2+bob, 10, 4);
+
+        if (name) {
+            ctx.fillStyle = "white";
+            ctx.font = "8px monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(name, x+8, y-5+bob);
+            ctx.textAlign = "left";
+        }
+    }
+
+    function drawGuardSprite(ctx, x, y, state, attention) {
+        const bob = Math.abs(Math.sin(Date.now()/150)) * 2;
+        
+        // Attention Bar
+        if (attention > 0) {
+            ctx.fillStyle = "#000";
+            ctx.fillRect(x, y-10, 16, 4);
+            // Red bar if chasing, Yellow if wary
+            ctx.fillStyle = state === 'chase' ? "#f00" : (attention > 50 ? "#f00" : "#ff0");
+            ctx.fillRect(x+1, y-9, 14 * (attention/100), 2);
+        }
+
+        // Highlight Pulse
+        if (attention > 0) {
+            ctx.shadowColor = state === 'chase' ? 'red' : 'yellow';
+            ctx.shadowBlur = 10;
+        }
+
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(x+2, y+12, 12, 4);
+        ctx.fillStyle = "#fff"; 
+        ctx.fillRect(x+4, y+10, 3, 6);
+        ctx.fillRect(x+9, y+10, 3, 6);
+        ctx.fillStyle = "#b71c1c"; 
+        ctx.fillRect(x+2, y+4+bob, 12, 9);
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.moveTo(x+2, y+4+bob); ctx.lineTo(x+14, y+13+bob);
+        ctx.moveTo(x+14, y+4+bob); ctx.lineTo(x+2, y+13+bob);
+        ctx.stroke();
+        ctx.fillStyle = "#ffccbc";
+        ctx.fillRect(x+4, y+bob, 8, 6);
+        ctx.fillStyle = "#000";
+        ctx.fillRect(x+3, y-6+bob, 10, 8);
+        ctx.fillStyle = "#ffd700"; 
+        ctx.fillRect(x+7, y-4+bob, 2, 4);
+        
+        // Lantern in Hand
+        ctx.fillStyle = "#222";
+        ctx.fillRect(x+12, y+8+bob, 2, 4);
+        ctx.fillStyle = "#ffaa00";
+        ctx.fillRect(x+11, y+9+bob, 4, 2);
+
+        if (state === 'chase') {
+            ctx.fillStyle = "#ff0000";
+            ctx.font = "bold 14px Arial";
+            ctx.fillText("!", x+5, y-12+bob);
+        }
+        
+        ctx.shadowBlur = 0; // Reset
+    }
+
+    function drawMinimap() {
+        const size = 100;
+        const scale = size / MAP_WIDTH;
+        const ox = VIEW_WIDTH - size - 10;
+        const oy = 10;
+        ctx.fillStyle = "rgba(0,0,0,0.8)";
+        ctx.fillRect(ox, oy, size, size);
+        for (let r = 0; r < MAP_HEIGHT; r++) {
+            for (let c = 0; c < MAP_WIDTH; c++) {
+                const t = worldMap.grid[r][c];
+                if (t === T_ROAD) { ctx.fillStyle = "#555"; ctx.fillRect(ox+c*scale, oy+r*scale, scale, scale); }
+                if (t === T_GOAL) { ctx.fillStyle = "#ffd700"; ctx.fillRect(ox+c*scale, oy+r*scale, scale*2, scale*2); } // Gold Station
+            }
+        }
+        
+        // Draw House Locations on Minimap
+        ctx.fillStyle = "#d4a358";
+        worldMap.houses.forEach(h => {
+             ctx.fillRect(ox + (h.x/TILE_SIZE)*scale, oy + (h.y/TILE_SIZE)*scale, 3, 3);
+        });
+
+        Object.values(players).forEach(p => {
+             if(p.removed) return;
+             ctx.fillStyle = p.role === ROLE_SCOUT ? "#0ff" : "#0f0";
+             let dx, dy;
+             if (p.dim === 'world') { dx = p.x; dy = p.y; } 
+             else {
+                 const h = worldMap.houses.find(house => house.id === p.dim);
+                 if (h) { dx = h.x; dy = h.y; } else return;
+             }
+             ctx.fillRect(ox + (dx/TILE_SIZE)*scale, oy + (dy/TILE_SIZE)*scale, 2, 2);
+        });
+    }
+
+    // Input Handling
+    window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if (keys.hasOwnProperty(k)) keys[k] = true;
+        if (e.key === " " && myStats.lantern) myStats.lanternOn = !myStats.lanternOn;
+    });
+    window.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        if (keys.hasOwnProperty(k)) keys[k] = false;
+    });
+
+</script>
+</body>
+</html>
