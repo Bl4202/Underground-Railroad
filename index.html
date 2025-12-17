@@ -308,18 +308,23 @@
 </div>
 
 <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, onSnapshot, updateDoc, deleteDoc, getDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    i// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
-    // --- Configuration ---
-    // NOTE: You must replace __firebase_config with your actual Firebase config object
-    let firebaseConfig = {};
-    try {
-        firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
-    } catch(e) { console.warn("No firebase config found."); }
-    
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'midnight-journey';
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyC2sjMAqL-pn2vbVryIbFguuPXPdT0SRX4",
+  authDomain: "underground-railroad-5b283.firebaseapp.com",
+  projectId: "underground-railroad-5b283",
+  storageBucket: "underground-railroad-5b283.firebasestorage.app",
+  messagingSenderId: "351054713360",
+  appId: "1:351054713360:web:e4a11dc49da6bbb9b0f095",
+  measurementId: "G-EJLB0NMJGF"
+};
     
     // Initialize
     let app, auth, db;
